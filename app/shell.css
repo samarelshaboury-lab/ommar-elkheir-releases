@@ -1,0 +1,44 @@
+/* UI added by the Android shell. Right-to-left, matches the system's colors. */
+:root { --oe-pri: #2f5b54; --oe-bad: #b23b3b; --oe-ok: #1f7a4a; }
+html, body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+#oe-gate { position: fixed; inset: 0; z-index: 9000; background: #f6f3ec; display: grid; place-items: center; padding: 24px; direction: rtl; }
+#oe-gate[hidden] { display: none; }
+.oe-gate-card { max-width: 380px; width: 100%; text-align: center; display: grid; gap: 14px; justify-items: center; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+.oe-gate-card h1 { font: 700 22px/1.4 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif; margin: 0; color: #1d2b28; }
+.oe-gate-card p { margin: 0; color: #4a5753; }
+.oe-gate-card small { color: #8a968f; }
+.oe-btn { font: 600 16px/1.2 'IBM Plex Sans Arabic', sans-serif; border-radius: 12px; border: 1px solid #c9d3cf; background: #fff; color: #1d2b28; padding: 13px 18px; min-height: 48px; cursor: pointer; }
+.oe-btn.pri { background: var(--oe-pri); border-color: var(--oe-pri); color: #fff; }
+.oe-btn:disabled { opacity: .6; }
+.oe-err { color: var(--oe-bad); font-size: 14px; margin: 8px 0 0; }
+.oe-note { background: #f3efe4; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+#oe-sheet { position: fixed; inset: 0; z-index: 9100; background: rgba(20, 30, 28, .45); display: none; align-items: flex-end; justify-content: center; direction: rtl; }
+#oe-sheet.on { display: flex; }
+#oe-sheet .oe-card { position: relative; background: #fff; width: min(100%, 560px); max-height: 90vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); font-family: 'IBM Plex Sans Arabic', sans-serif; }
+#oe-sheet h2 { font: 700 20px/1.4 'Readex Pro', sans-serif; margin: 0 0 10px; }
+#oe-sheet h3 { font-size: 16px; margin: 14px 0 6px; }
+.oe-x { position: absolute; top: 10px; left: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f1f3f2; font-size: 24px; cursor: pointer; }
+.oe-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.oe-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.oe-tbl td, .oe-tbl th { border-bottom: 1px solid #e7ebe9; padding: 7px 6px; text-align: start; }
+.oe-tbl input { width: 100%; min-height: 40px; border: 1px solid #c9d3cf; border-radius: 8px; padding: 6px 8px; font-size: 15px; }
+.oe-prog { display: grid; gap: 6px; margin-top: 10px; }
+.oe-prog[hidden] { display: none; }
+.oe-prog > div { height: 8px; background: #e7ebe9; border-radius: 4px; overflow: hidden; }
+.oe-prog i { display: block; height: 100%; width: 0; background: var(--oe-pri); transition: width .2s; }
+#oe-toast { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline: 16px; z-index: 9200; background: #1d2b28; color: #fff; padding: 12px 14px; border-radius: 12px; font: 500 15px/1.5 'IBM Plex Sans Arabic', sans-serif; opacity: 0; pointer-events: none; transition: opacity .2s; direction: rtl; }
+#oe-toast.on { opacity: 1; }
+#oe-toast.bad { background: var(--oe-bad); }
+#oe-status { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline: 12px; border-radius: 10px; z-index: 8900; background: #b8893c; color: #fff; font: 500 13px/1.6 'IBM Plex Sans Arabic', sans-serif; text-align: center; padding: 3px 10px; display: none; direction: rtl; }
+#oe-status.on { display: block; }
+#oe-status.off { background: #5d6b67; }
+body:has(#modal.on) #oe-menu, body:has(#oe-sheet.on) #oe-menu { display: none; }
+#oe-menu { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; z-index: 8800; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--oe-pri); color: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); cursor: pointer; }
+.oe-ob { margin-bottom: 18px; }
+.oe-ob-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+.oe-ob-head h3 { margin: 0; }
+.oe-ob-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line, #e7ebe9); }
+.oe-ob-row img, .oe-ob-ph { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #eef1ef; display: block; }
+.oe-ob-row b { display: block; font-size: 15px; }
+.oe-ob-row small { display: block; font-size: 13px; }
+.oe-ob-err { color: var(--oe-bad); }
