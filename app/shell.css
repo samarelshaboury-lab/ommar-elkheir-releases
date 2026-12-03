@@ -49,3 +49,16 @@ body:has(#modal.on) #oe-menu, body:has(#oe-sheet.on) #oe-menu { display: none; }
 .modal { padding-top: calc(16px + var(--oe-sat)); padding-bottom: calc(16px + var(--oe-sab)); }
 @media (max-width: 600px) { .modal { padding-top: var(--oe-sat); padding-bottom: var(--oe-sab); } .sheet { max-height: calc(100dvh - var(--oe-sat) - var(--oe-sab) - 8px); } }
 .toast { bottom: calc(20px + var(--oe-sab)); }
+
+/* Header in two lines: logo + project + account on the first, all section tabs on their own
+   line underneath (wrapping if needed), so a new tab is always visible and never hides behind
+   the user's name. On phones the tabs wrap too, with tighter spacing. */
+.top .nav { order: 3; flex: 1 1 100%; flex-wrap: wrap; overflow: visible; row-gap: 4px; border-top: 1px solid rgb(255 255 255 / .12); padding-top: 6px; }
+.top .me { margin-inline-start: auto; }
+@media (max-width: 720px) {
+  .top .bar { flex-wrap: wrap; gap: 8px 10px; }
+  .top .bname small, .top .me small { display: none; }
+  .top .bname b { font-size: 16px; }
+  .top .me { gap: 6px; font-size: 13px; }
+  .top .nav a { padding: 6px 8px; font-size: 14px; }
+}
