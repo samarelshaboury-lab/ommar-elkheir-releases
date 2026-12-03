@@ -1,6 +1,6 @@
 /* UI added by the Android shell. Right-to-left, matches the system's colors. */
 :root { --oe-pri: #2f5b54; --oe-bad: #b23b3b; --oe-ok: #1f7a4a; }
-html, body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+html, body { padding-top: var(--oe-sat); padding-bottom: var(--oe-sab); }
 #oe-gate { position: fixed; inset: 0; z-index: 9000; background: #f6f3ec; display: grid; place-items: center; padding: 24px; direction: rtl; }
 #oe-gate[hidden] { display: none; }
 .oe-gate-card { max-width: 380px; width: 100%; text-align: center; display: grid; gap: 14px; justify-items: center; font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
@@ -14,7 +14,7 @@ html, body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-are
 .oe-note { background: #f3efe4; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 #oe-sheet { position: fixed; inset: 0; z-index: 9100; background: rgba(20, 30, 28, .45); display: none; align-items: flex-end; justify-content: center; direction: rtl; }
 #oe-sheet.on { display: flex; }
-#oe-sheet .oe-card { position: relative; background: #fff; width: min(100%, 560px); max-height: 90vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); font-family: 'IBM Plex Sans Arabic', sans-serif; }
+#oe-sheet .oe-card { position: relative; background: #fff; width: min(100%, 560px); max-height: 90vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 22px 18px calc(22px + var(--oe-sab)); font-family: 'IBM Plex Sans Arabic', sans-serif; }
 #oe-sheet h2 { font: 700 20px/1.4 'Readex Pro', sans-serif; margin: 0 0 10px; }
 #oe-sheet h3 { font-size: 16px; margin: 14px 0 6px; }
 .oe-x { position: absolute; top: 10px; left: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f1f3f2; font-size: 24px; cursor: pointer; }
@@ -26,14 +26,14 @@ html, body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-are
 .oe-prog[hidden] { display: none; }
 .oe-prog > div { height: 8px; background: #e7ebe9; border-radius: 4px; overflow: hidden; }
 .oe-prog i { display: block; height: 100%; width: 0; background: var(--oe-pri); transition: width .2s; }
-#oe-toast { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline: 16px; z-index: 9200; background: #1d2b28; color: #fff; padding: 12px 14px; border-radius: 12px; font: 500 15px/1.5 'IBM Plex Sans Arabic', sans-serif; opacity: 0; pointer-events: none; transition: opacity .2s; direction: rtl; }
+#oe-toast { position: fixed; bottom: calc(76px + var(--oe-sab)); inset-inline: 16px; z-index: 9200; background: #1d2b28; color: #fff; padding: 12px 14px; border-radius: 12px; font: 500 15px/1.5 'IBM Plex Sans Arabic', sans-serif; opacity: 0; pointer-events: none; transition: opacity .2s; direction: rtl; }
 #oe-toast.on { opacity: 1; }
 #oe-toast.bad { background: var(--oe-bad); }
-#oe-status { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline: 12px; border-radius: 10px; z-index: 8900; background: #b8893c; color: #fff; font: 500 13px/1.6 'IBM Plex Sans Arabic', sans-serif; text-align: center; padding: 3px 10px; display: none; direction: rtl; }
+#oe-status { position: fixed; bottom: calc(76px + var(--oe-sab)); inset-inline: 12px; border-radius: 10px; z-index: 8900; background: #b8893c; color: #fff; font: 500 13px/1.6 'IBM Plex Sans Arabic', sans-serif; text-align: center; padding: 3px 10px; display: none; direction: rtl; }
 #oe-status.on { display: block; }
 #oe-status.off { background: #5d6b67; }
 body:has(#modal.on) #oe-menu, body:has(#oe-sheet.on) #oe-menu { display: none; }
-#oe-menu { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; z-index: 8800; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--oe-pri); color: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); cursor: pointer; }
+#oe-menu { position: fixed; bottom: calc(16px + var(--oe-sab)); left: 16px; z-index: 8800; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--oe-pri); color: #fff; font-size: 26px; line-height: 1; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); cursor: pointer; }
 .oe-ob { margin-bottom: 18px; }
 .oe-ob-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
 .oe-ob-head h3 { margin: 0; }
@@ -42,3 +42,10 @@ body:has(#modal.on) #oe-menu, body:has(#oe-sheet.on) #oe-menu { display: none; }
 .oe-ob-row b { display: block; font-size: 15px; }
 .oe-ob-row small { display: block; font-size: 13px; }
 .oe-ob-err { color: var(--oe-bad); }
+
+/* Android 15+ draws the app under the system navigation bar: keep the system's own sheets and
+   dialogs (camera «التقاط», «تأكيد وتسجيل الحضور») above it, so a tap never lands on Home/Back. */
+:root { --oe-sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); --oe-sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
+.modal { padding-top: calc(16px + var(--oe-sat)); padding-bottom: calc(16px + var(--oe-sab)); }
+@media (max-width: 600px) { .modal { padding-top: var(--oe-sat); padding-bottom: var(--oe-sab); } .sheet { max-height: calc(100dvh - var(--oe-sat) - var(--oe-sab) - 8px); } }
+.toast { bottom: calc(20px + var(--oe-sab)); }
