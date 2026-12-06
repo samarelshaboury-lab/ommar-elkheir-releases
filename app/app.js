@@ -2301,7 +2301,7 @@ function progPeople(p, place) {
   }
   return out.sort((a, b) => String(a.fam.code).localeCompare(String(b.fam.code)) || String(a.key).localeCompare(String(b.key)));
 }
-const sesOf = pid => [...S.ses].map(([id, d]) => ({id, ...d})).filter(s => s.pid === pid).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+const sesOf = pid => [...S.ses].map(([id, d]) => ({id, ...d})).filter(s => s.pid === pid).sort((a, b) => a.lec && b.lec ? (a.lec.no - b.lec.no) : a.lec ? -1 : b.lec ? 1 : String(b.date || '').localeCompare(String(a.date || '')));
 const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const r1 = n => n == null ? '—' : (Math.round(n * 10) / 10).toLocaleString('en-US');
 function sesStat(s, ppl) {
