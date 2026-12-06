@@ -2313,7 +2313,7 @@ function sesStat(s, ppl) {
 const gainChip = st => st.gain == null ? '<span class="mute">—</span>' : `<span class="chip st" style="--c:${st.gain > 0 ? '#1f7a4a' : st.gain < 0 ? '#b23b3b' : '#8a968f'}"><i></i>${r1(st.pre)} ← ${r1(st.post)} (${st.gain > 0 ? '+' : ''}${Math.round(st.gain * 100 / st.max)}٪)</span>`;
 const durTxt = m => { m = numOf(m); return m == null ? '—' : m >= 60 ? `${Math.floor(m / 60)} س${m % 60 ? ` ${m % 60} د` : ''}` : `${m} د`; };
 function sesHtml(p) {
-  const list = sesOf(p.id), ce = can('sess');
+  const list = lecOrder(sesOf(p.id)), ce = can('sess');
   const stats = list.map(s => ({s, st: sesStat(s, progPeople(p, s.place))}));
   const mins = list.reduce((a, s) => a + (numOf(s.dur) || 0), 0), rate = avgOf(stats.filter(x => x.st.marked).map(x => x.st.rate)), gp = avgOf(stats.filter(x => x.st.gain != null).map(x => x.st.gain * 100 / x.st.max));
   return `<div class="phead" style="margin-top:26px;align-items:center"><h2>المحاضرات والتدريبات</h2>${ce ? `<button class="btn pri" data-act="ses-new" data-pid="${esc(p.id)}">+ محاضرة / تدريب جديد</button>` : ''}</div>
@@ -4637,6 +4637,12 @@ const LEC_PROGS = {q1: {
 }};
 const LEC_TYPE = {k: 'معرفة', o: 'رأي', p: 'ممارسة'};
 const LEC_LET = {a: 'أ', b: 'ب', c: 'ج', d: 'د', n: 'ن'};
+// A ready-made programme keeps its own order (lecture 1 → 12); other sessions follow, newest first as before.
+function lecOrder(list) { const a = list.filter(s => s.lec), b = list.filter(s => !s.lec); return a.length ? [...a.sort((x, y) => (x.lec.no || 0) - (y.lec.no || 0)), ...b] : list; }
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function nextWeekday(wd) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (((wd - d.getDay()) + 7) % 7 || 7)); return ymd(d); }
+const WD = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const lecDate = (d0, no) => { const d = new Date(d0 + 'T00:00:00'); d.setDate(d.getDate() + (no - 1) * 7); return ymd(d); };
 const lecOf = s => s && s.lec && Array.isArray(s.lec.qs) ? s.lec : null;
 function lecScore(lec, a) {
   let s = 0, n = 0, miss = 0;
@@ -4738,7 +4744,7 @@ function lecOpenImport(pid) {
     <p style="margin:0 0 10px">${esc(P.desc)}</p>
     <p class="mute" style="margin:0 0 12px">${pid ? `هيتضاف للبرنامج ده ${num(P.lectures.length - have.size)} محاضرة` : 'هيتعمل برنامج جديد تحت «توعية السيدات والأمهات» فيه 12 محاضرة'}، كل واحدة بصفحتها: الشرح والمحاور والنشاط والرسائل، والحضور من سيدات الأسر المسجلة، والمقياس القبلي والبعدي (5 أسئلة). المحاضرة كل أسبوع، 90 دقيقة.</p>
     <div class="grid">
-      <label class="fld"><span class="lab">تاريخ أول محاضرة <b class="req">*</b></span><input type="date" name="d0" value="${today()}"></label>
+      <label class="fld"><span class="lab">تاريخ أول محاضرة (والباقي كل أسبوع في نفس اليوم) <b class="req">*</b></span><input type="date" name="d0" value="${nextWeekday(3)}"></label>
       <label class="fld"><span class="lab">وقت البداية</span><input type="time" name="time" value="10:00"></label>
       <label class="fld w"><span class="lab">المكان (القرية)</span><select name="place"><option value="">كل الأماكن</option>${places.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>
     </div><p class="mute" style="font-size:13px">التواريخ تتعدل لكل محاضرة بعدين من «تعديل البيانات».</p><p class="formerr" id="lecImpErr"></p>
@@ -4754,10 +4760,10 @@ function lecOpenImport(pid) {
         const f = {name: P.name, kind: 'توعية السيدات والأمهات', desc: P.desc, status: 'نشط', govs: curPrj() === BASE_PRJ ? ['أسوان'] : []};
         await enqueue('programs/' + id, () => S.db.doc('programs/' + id).set({prj: curPrj(), f, cat: 'cul_aware', aud: 'women', aMin: null, aMax: null, by: S.uid, at: Date.now(), up: Date.now()}));
       }
-      const pd = S.progs.get(id) || {prj: curPrj()}, base = new Date(d0 + 'T00:00:00');
+      const pd = S.progs.get(id) || {prj: curPrj()};
       for (const L of P.lectures) {
         if (have.has(L.no)) continue;
-        const dt = new Date(base.getTime() + (L.week - 1) * 7 * 864e5), date = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const date = lecDate(d0, L.no);
         const sid = uid('m');
         await enqueue('sessions/' + sid, () => S.db.doc('sessions/' + sid).set({t: `${L.no}. ${L.t}`, date, time: fv(fm, 'time'), dur: 90, place: fv(fm, 'place'), tr: {n: '', ph: '', sp: L.lecturer, org: ''}, max: 5, note: '',
           lec: {...L, of: P.lectures.length, set: 'q1'}, pid: id, prj: prjOf(pd), att: {}, pre: {}, post: {}, ans: {pre: {}, post: {}}, by: S.uid, at: Date.now(), up: Date.now()}));
@@ -4775,6 +4781,8 @@ function lecOpenImport(pid) {
     let h = baseSesHtml(p);
     if (progAud(p) === 'women' && can('sess') && sesOf(p.id).filter(lecOf).length < LEC_PROGS.q1.lectures.length)
       h = h.replace(`<button class="btn pri" data-act="ses-new" data-pid="${esc(p.id)}">`, `<span class="acts"><button class="btn" data-act="lec-import" data-pid="${esc(p.id)}">+ محاضرات الربع الأول (12) بالمقياس</button><button class="btn pri" data-act="ses-new" data-pid="${esc(p.id)}">`).replace('+ محاضرة / تدريب جديد</button>', '+ محاضرة / تدريب جديد</button></span>');
+    const lecs = sesOf(p.id).filter(lecOf);
+    if (lecs.length && can('sess')) h = h.replace('<h2>المحاضرات والتدريبات</h2>', `<h2>المحاضرات والتدريبات</h2><button class="btn sm" data-act="lec-redate" data-pid="${esc(p.id)}">ضبط مواعيد المحاضرات (كل أسبوع)</button>`);
     return h + lecSummary(p);
   };
   Object.assign(ACT, {
@@ -4783,6 +4791,24 @@ function lecOpenImport(pid) {
       const q = S.ui.lecQ; if (!q || !await ask('مسح القياس', 'هيتمسح القياس ده للسيدة دي.', 'مسح', true)) return;
       const s = S.ses.get(q.id); if (!s) return;
       try { await enqueue('sessions/' + q.id, () => S.db.doc('sessions/' + q.id).update({ans: {[q.ph]: {[q.key]: null}}, [q.ph]: {[q.key]: null}, up: Date.now()})); closeModal(); toast('اتمسح القياس'); render(); } catch (e) { toast(errMsg(e), 'bad'); }
+    },
+    'lec-redate': b => {
+      const pid = b.dataset.pid, lecs = sesOf(pid).filter(lecOf).sort((x, y) => lecOf(x).no - lecOf(y).no);
+      const first = lecs[0]?.date && new Date(lecs[0].date + 'T00:00:00') > new Date() ? lecs[0].date : nextWeekday(3);
+      openModal(`<form id="lecRd" novalidate>${mh('ضبط مواعيد المحاضرات')}
+        <p class="mute" style="margin:0 0 12px">المحاضرات بترتيب الملف (1 لحد ${num(lecs.length)})، محاضرة كل أسبوع في نفس اليوم ابتداءً من التاريخ ده.</p>
+        <div class="grid"><label class="fld"><span class="lab">تاريخ المحاضرة الأولى <b class="req">*</b></span><input type="date" name="d0" value="${first}"></label>
+        <label class="fld"><span class="lab">وقت البداية (اختياري — سيبيه فاضي علشان الوقت ما يتغيرش)</span><input type="time" name="time"></label></div>
+        <div id="lecRdPrev" class="mute" style="font-size:14px;margin-top:6px"></div><p class="formerr" id="lecRdErr"></p>
+        <footer class="mf"><button class="btn pri" type="submit">حفظ المواعيد</button><button type="button" class="btn ghost" data-act="modal-close">إلغاء</button></footer></form>`, true);
+      const fm = $('#lecRd'), prev = () => { const d0 = fv(fm, 'd0'); $('#lecRdPrev').innerHTML = d0 ? `${WD[new Date(d0 + 'T00:00:00').getDay()]} من كل أسبوع: ${lecs.map(s => `${num(lecOf(s).no)}) ${esc(fmtDay(lecDate(d0, lecOf(s).no)))}`).join(' · ')}` : ''; };
+      prev(); $('[name="d0"]', fm).addEventListener('input', prev); $('[name="d0"]', fm).addEventListener('change', prev);
+      fm.onsubmit = async e => {
+        e.preventDefault(); const d0 = fv(fm, 'd0'), tm = fv(fm, 'time'), err = $('#lecRdErr'); if (!d0) { err.textContent = 'اختاري تاريخ المحاضرة الأولى.'; return; }
+        $('[type=submit]', fm).disabled = true;
+        try { for (const s of lecs) await enqueue('sessions/' + s.id, () => S.db.doc('sessions/' + s.id).update({date: lecDate(d0, lecOf(s).no), ...(tm ? {time: tm} : {}), up: Date.now()})); closeModal(); toast('اتظبطت المواعيد ✓'); render(); }
+        catch (x) { err.textContent = errMsg(x); $('[type=submit]', fm).disabled = false; }
+      };
     },
     'lec-key': () => { S.ui.lecKey = !S.ui.lecKey; render(); },
     'lec-import': b => lecOpenImport(b.dataset.pid || null),
