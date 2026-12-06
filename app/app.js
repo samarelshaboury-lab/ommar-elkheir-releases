@@ -288,10 +288,16 @@ const C = () => S.cfg || DEFAULT_CFG;
 const member = () => S.uid ? S.members.get(S.uid) : null;
 const myRole = () => { const m = member(); return m ? C().roles.find(r => r.id === m.role) : null; };
 const LOCKP = ['fam_edit', 'study', 'stage'];
-function can(p) { if (S.owner) return true; const m = member(); if (!m || m.active === false) return false; const r = myRole(); if (S.lockCtx && LOCKP.includes(p) && !(r && r.p && r.p.fam_lock)) return false; return !!(r && r.p && r.p[p]); }
+const myGovs = () => S.owner ? [] : (member()?.govs || []);
+function isPM() { const r = myRole(); return !!r && (r.id === 'pm' || /مدير\s*(ال)?مشروع/.test(String(r.n || ''))); }
+const userInScope = u => { const m = myGovs(); if (!m.length || u === S.uid) return true; return (S.members.get(u)?.govs || []).some(g => m.includes(g)); };
+const progInScope = p => { const m = myGovs(); if (!m.length) return true; const g = Array.isArray(p?.f?.govs) ? p.f.govs : []; return !g.length || g.some(x => m.includes(x)); };
+const attInScope = d => !myGovs().length || userInScope(d.u) || (d.ev || []).some(e => e && e.vid && S.vils.get(e.vid) && scopeOk(S.vils.get(e.vid)));
+function prjInScope(p) { if (!myGovs().length) return true; for (const d of S.fams.values()) if (prjOf(d) === p.id && scopeOk(d)) return true; for (const d of S.vils.values()) if (prjOf(d) === p.id && scopeOk(d)) return true; return false; }
+function can(p) { if (S.owner) return true; if ((p === 'settings' || p === 'users') && member()?.role !== 'admin') return false; if ((p === 'cus_self' || p === 'cus_manage') && !isPM()) return false; const m = member(); if (!m || m.active === false) return false; const r = myRole(); if (S.lockCtx && LOCKP.includes(p) && !(r && r.p && r.p.fam_lock)) return false; return !!(r && r.p && r.p[p]); }
 function scopeOk(d) { if (S.owner) return true; const g = member()?.govs; return !g || !g.length || g.includes(d.f?.gov); }
 const famList = () => [...S.fams].map(([id, d]) => ({id, ...d})).filter(d => scopeOk(d) && inPrj(d));
-const progList = () => [...S.progs].map(([id, d]) => ({id, ...d})).filter(inPrj).sort((a, b) => String(a.f?.name || '').localeCompare(String(b.f?.name || ''), 'ar'));
+const progList = () => [...S.progs].map(([id, d]) => ({id, ...d})).filter(inPrj).filter(progInScope).sort((a, b) => String(a.f?.name || '').localeCompare(String(b.f?.name || ''), 'ar'));
 const progName = pid => S.progs.get(pid)?.f?.name || 'برنامج محذوف';
 const progCount = pid => [...S.fams.values()].filter(f => f.enr?.[pid]).length;
 const stageOf = id => C().stages.find(s => s.id === id) || {id, n: id ? 'مرحلة محذوفة' : '—', c: '#7a8a80'};
@@ -711,7 +717,7 @@ function render() {
   const h = route(); let html; syncPrj(h);
   if (h === 'prj') html = pagePrj();
   else if (h.startsWith('fam-')) html = pageFamily(h.slice(4));
-  else if (h.startsWith('prog-')) html = pageProgram(h.slice(5));
+  else if (h.startsWith('prog-')) html = S.progs.get(h.slice(5)) && !progInScope({id: h.slice(5), ...S.progs.get(h.slice(5))}) ? '<div class="empty"><h3>البرنامج ده خارج نطاقك</h3><p><a href="#programs">رجوع للبرامج</a></p></div>' : pageProgram(h.slice(5));
   else if (h.startsWith('ses-')) html = pageSes(h.slice(4));
   else if (h.startsWith('vil-')) html = pageVillage(h.slice(4));
   else if (h === 'villages') html = pageVillages();
@@ -1151,7 +1157,7 @@ function myCard() {
     ${ss.length ? `<div class="sesss">${ss.map(x => `<div class="sess">${evCell(x.in, 'حضور')}${evCell(x.out, 'انصراف')}<span class="sdur">${x.in && x.out ? dur(x.out.t - x.in.t) : x.in ? 'لسه حاضر' : ''}</span></div>`).join('')}</div>` : ''}</section>`;
 }
 function attRows(onlyMe) {
-  const docs = [...S.attMonth.values()].filter(d => !onlyMe || d.u === S.uid).filter(d => !S.ui.attUser || d.u === S.ui.attUser);
+  const docs = [...S.attMonth.values()].filter(attInScope).filter(d => !onlyMe || d.u === S.uid).filter(d => !S.ui.attUser || d.u === S.ui.attUser);
   return docs.flatMap(d => sessions(attIn(d)).map(x => ({d, x}))).filter(({x}) => !S.ui.attVil || (x.in || x.out)?.vid === S.ui.attVil).sort((a, b) => ((b.x.in || b.x.out).t) - ((a.x.in || a.x.out).t));
 }
 function attTable(rows, withUser) {
@@ -1172,7 +1178,7 @@ function pageAttendance() {
     const us = Object.keys(by);
     summary = us.length ? `<h2 class="gh2" style="margin-top:6px">ملخص الشهر</h2><div class="tw" style="margin-bottom:22px"><table class="stack"><thead><tr><th>الموظف</th><th>أيام حضور</th><th>إجمالي الساعات</th><th>قرى زارها</th><th>بدون انصراف</th><th>تنبيهات موقع</th></tr></thead><tbody>${us.map(u => { const b = by[u]; return `<tr><td class="strong">${who(u)}</td><td>${b.days.size}</td><td>${dur(b.ms)}</td><td>${b.vils.size}</td><td>${b.open || '—'}</td><td>${b.flags ? `<span class="chip st" style="--c:#b23b3b"><i></i>${b.flags}</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : '';
   }
-  const users = [...new Set([...S.attMonth.values()].map(d => d.u))];
+  const users = [...new Set([...S.attMonth.values()].filter(attInScope).map(d => d.u))];
   return `<div class="phead"><div><h1>الحضور الميداني</h1><p class="sub">تسجيل حضور وانصراف الفريق أثناء الزيارات الميدانية مع إثبات الموقع والمسافة من القرية.</p></div>${team ? '<button class="btn" data-act="copy-att">نسخ لـ Excel</button>' : ''}</div>
   ${window.OE && can('att_self') ? OE.outboxHtml() : ''}
   ${can('att_self') ? myCard() : ''}
@@ -1183,7 +1189,7 @@ function pageAttendance() {
   ${summary}<h2 class="gh2" style="margin-top:6px">${team ? 'كل التسجيلات' : 'تسجيلاتي'}</h2>${attTable(rows, team)}`;
 }
 function todayPanel() {
-  const docs = [...S.attToday.values()];
+  const docs = [...S.attToday.values()].filter(attInScope);
   const items = docs.map(d => { const ss = sessions(attIn(d)), last = ss.at(-1); return {d, last, open: last?.in && !last.out}; }).filter(x => x.last).sort((a, b) => b.open - a.open);
   return `<section class="panel" style="margin-top:16px"><h2>الفريق النهارده</h2>${items.length ? `<div class="list">${items.map(({d, last, open}) => `<div class="li"><span><span class="adot ${open ? 'on' : ''}"></span> <b>${who(d.u)}</b> — ${esc(placeName((last.in || last.out)))}</span><span class="mute">${open ? `حاضر من ${esc(hm(last.in.t))}` : `انصرف ${esc(hm(last.out?.t))}`}${flagHtml([...evFlags(last.in), ...evFlags(last.out)]) ? ' ' + flagHtml([...evFlags(last.in), ...evFlags(last.out)]) : ''}</span></div>`).join('')}</div>` : '<p class="mute">محدش سجّل حضور النهارده لسه.</p>'}</section>`;
 }
@@ -1268,9 +1274,9 @@ const money = n => `${(Math.round((+n || 0) * 100) / 100).toLocaleString('en-US'
 const amt = v => numOf(String(v ?? '').replace(/[,،\s]/g, '').replace('٫', '.'));
 const mgrOf = u => S.members.get(u)?.mgr || '';
 const allUsers = () => [...new Set([...S.members.keys(), S.ownerId].filter(Boolean))];
-const isMgr = () => !!S.uid && [...S.members.values()].some(m => m.mgr === S.uid);
-const cusSeeAll = () => S.owner || can('cus_manage');
-const cusVisible = c => c.u === S.uid || cusSeeAll() || mgrOf(c.u) === S.uid;
+const isMgr = () => isPM() && !!S.uid && [...S.members.values()].some(m => m.mgr === S.uid);
+const cusSeeAll = () => S.owner || isPM();
+const cusVisible = c => S.owner || (isPM() && (c.u === S.uid || ((cusSeeAll() || mgrOf(c.u) === S.uid) && userInScope(c.u))));
 const cusCanApprove = c => !!S.uid && (c.u === S.uid ? S.owner : S.owner || can('cus_manage') || mgrOf(c.u) === S.uid);
 const cusList = () => [...S.cus].map(([id, d]) => ({id, ...d})).filter(c => cusVisible(c) && inPrj(c)).sort((a, b) => (b.up || b.at || 0) - (a.up || a.at || 0));
 const curCus = () => { const h = route(); return h.startsWith('cus-') ? h.slice(4) : ''; };
@@ -2160,13 +2166,14 @@ async function migExport(btn) {
 /* ---------- projects: المشاريع ---------- */
 const BASE_PRJ = 'aswan';
 const prjOf = d => (d && d.prj) || BASE_PRJ;
-function prjList() {
+function prjList() { const all = prjListAll(), mine = all.filter(prjInScope); return mine.length ? mine : all.filter(p => p.id === BASE_PRJ); }
+function prjListAll() {
   const m = new Map([[BASE_PRJ, {id: BASE_PRJ, name: 'مشروع أسوان', at: 0}]]);
   for (const [id, d] of S.prjs) if (d && typeof d === 'object') m.set(id, {...(m.get(id) || {}), ...d, id, name: String(d.name || m.get(id)?.name || 'مشروع')});
   return [...m.values()].sort((a, b) => (+a.at || 0) - (+b.at || 0));
 }
-const prjName = id => prjList().find(p => p.id === id)?.name || 'مشروع';
-const curPrj = () => S.prj && prjList().some(p => p.id === S.prj) ? S.prj : BASE_PRJ;
+const prjName = id => prjListAll().find(p => p.id === id)?.name || 'مشروع';
+const curPrj = () => { const l = prjList(); return S.prj && l.some(p => p.id === S.prj) ? S.prj : (l.some(p => p.id === BASE_PRJ) || !l.length ? BASE_PRJ : l[0].id); };
 function setPrj(id) { S.prj = id; try { localStorage.setItem('ok_prj', id); } catch {} }
 const inPrj = d => prjOf(d) === curPrj();
 const famsOf = pid => [...S.fams].map(([id, d]) => ({id, ...d})).filter(d => scopeOk(d) && prjOf(d) === pid);
@@ -2186,7 +2193,7 @@ function prjStats(ids) {
   const set = new Set(ids), cfg = C(), stg = cfg.stages || [], acc = new Set(stg.filter(s => s.enroll).map(s => s.id));
   const fams = [...S.fams].map(([id, d]) => ({id, ...d})).filter(d => scopeOk(d) && set.has(prjOf(d)));
   const vils = [...S.vils].map(([id, d]) => ({id, ...d})).filter(d => scopeOk(d) && set.has(prjOf(d)));
-  const progs = [...S.progs].map(([id, d]) => ({id, ...d})).filter(d => set.has(prjOf(d)));
+  const progs = [...S.progs].map(([id, d]) => ({id, ...d})).filter(d => set.has(prjOf(d)) && progInScope(d));
   const pmap = new Map(progs.map(p => [p.id, p])), sess = [...S.ses].map(([id, d]) => ({id, ...d})).filter(s => pmap.has(s.pid));
   let sDone = 0, sTot = 0, pres = 0, exp = 0;
   fams.forEach(f => { const s = studyStat(f); sDone += s.done; sTot += s.total; });
@@ -2341,6 +2348,7 @@ function pageProgram(id) {
 function pageSes(id) {
   if (!can('prog_view')) return deny();
   const s0 = S.ses.get(id);
+  if (s0 && S.progs.get(s0.pid) && !progInScope(S.progs.get(s0.pid))) return '<div class="empty"><h3>المحاضرة دي خارج نطاقك</h3><p><a href="#programs">رجوع للبرامج</a></p></div>';
   if (!s0) return `<div class="empty"><h3>المحاضرة غير موجودة</h3><p><a href="#programs">رجوع للبرامج</a></p></div>`;
   const s = {id, ...s0}, pd = S.progs.get(s.pid), p = {id: s.pid, ...(pd || {})}, ppl = progPeople(p, s.place);
   const extra = Object.keys({...(s.att || {}), ...(s.pre || {}), ...(s.post || {})}).filter(k => !ppl.some(x => x.key === k) && (s.att?.[k] || numOf(s.pre?.[k]) != null || numOf(s.post?.[k]) != null));
@@ -4654,6 +4662,7 @@ const pctTxt = v => v == null ? '—' : Math.round(v) + '٪';
 
 function lecPageSes(id) {
   if (!can('prog_view')) return deny();
+  if (S.progs.get(S.ses.get(id)?.pid) && !progInScope(S.progs.get(S.ses.get(id).pid))) return '<div class="empty"><h3>المحاضرة دي خارج نطاقك</h3><p><a href="#programs">رجوع للبرامج</a></p></div>';
   const s = {id, ...S.ses.get(id)}, L = lecOf(s), pd = S.progs.get(s.pid), p = {id: s.pid, ...(pd || {})}, ppl = progPeople(p, s.place);
   const st = sesStat(s, ppl), ce = can('sess');
   const opt = (v, cur, l) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
